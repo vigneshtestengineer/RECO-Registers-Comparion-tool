@@ -1,0 +1,8 @@
+2026-06-22 10:10:11  INFO      Scheduler starting — run window: 08:00 \u2192 21:00 daily
+2026-06-22 10:10:11  INFO      app.exe path : E:\AutomationTask\RECO Registers Comparion tool\dist\app.exe
+2026-06-22 10:10:11  INFO      Log file     : E:\AutomationTask\RECO Registers Comparion tool\scheduler.log
+2026-06-22 10:10:11  INFO      Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-06-22 10:10:11  INFO      Adding job tentatively -- it will be properly scheduled when the scheduler starts
+2026-06-22 10:10:11  INFO      Added job "Start app.exe at 08:00" to job store "default"
+2026-06-22 10:10:11  INFO      Added job "Stop app.exe at 21:00" to job store "default"
+2026-06-22 10:10:11  INFO      Scheduler started

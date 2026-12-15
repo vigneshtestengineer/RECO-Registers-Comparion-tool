@@ -126,8 +126,8 @@
       display: none;
     }
 
-    /* ── Button ── */
-    .btn-wrap { margin-top: 28px; display: flex; justify-content: center; }
+    /* ── Buttons ── */
+    .btn-wrap { margin-top: 28px; display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; }
     .btn-run {
       display: inline-flex;
       align-items: center;
@@ -147,6 +147,26 @@
     .btn-run:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(26,82,118,.40); }
     .btn-run:active:not(:disabled) { transform: scale(.97); }
     .btn-run:disabled { opacity: .42; cursor: not-allowed; }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, var(--green) 0%, #239b56 100%);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(30,132,73,.30);
+      transition: box-shadow .2s, transform .1s, opacity .15s;
+      letter-spacing: .2px;
+    }
+    .btn-download:hover:not(:disabled) { box-shadow: 0 6px 20px rgba(30,132,73,.40); }
+    .btn-download:active:not(:disabled) { transform: scale(.97); }
+    .btn-download:disabled { opacity: .35; cursor: not-allowed; }
 
     /* ── Status ── */
     .status-box {
@@ -241,6 +261,82 @@
       color: var(--muted);
       text-align: center;
     }
+    .version-badge {
+      display: inline-block;
+      margin-left: 10px;
+      padding: 2px 9px;
+      background: var(--accent-light);
+      color: var(--accent);
+      border: 1px solid #aed6f1;
+      border-radius: 20px;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+
+    /* ── Download modal ── */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.50);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 32px 28px 28px;
+      width: 90%;
+      max-width: 460px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.28);
+      position: relative;
+      animation: modal-in .18s ease;
+    }
+    @keyframes modal-in { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    .modal-close {
+      position: absolute;
+      top: 12px; right: 16px;
+      background: none; border: none;
+      font-size: 1.5rem; line-height: 1;
+      cursor: pointer; color: var(--muted);
+    }
+    .modal-close:hover { color: var(--text); }
+
+    .modal h3 {
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--accent); text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .modal-btns { display: flex; flex-direction: column; gap: 12px; }
+
+    .modal-file-btn {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 18px;
+      border-radius: 9px; border: 2px solid;
+      background: #fff; cursor: pointer;
+      font-size: .97rem; font-weight: 600;
+      transition: background .15s, transform .1s;
+      text-align: left; width: 100%;
+    }
+    .modal-file-btn:active { transform: scale(.98); }
+    .modal-file-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .modal-file-btn .mfb-icon  { font-size: 1.7rem; flex-shrink: 0; }
+    .modal-file-btn .mfb-body  { flex: 1; }
+    .modal-file-btn .mfb-body small { font-size: .78rem; font-weight: 400; color: var(--muted); display: block; margin-top: 2px; }
+    .modal-file-btn .mfb-tick  { font-size: 1.1rem; flex-shrink: 0; }
+
+    .modal-file-btn.validation { border-color: var(--accent-mid); color: var(--accent); }
+    .modal-file-btn.validation:hover:not(:disabled) { background: var(--accent-light); }
+    .modal-file-btn.ref        { border-color: var(--green); color: var(--green); }
+    .modal-file-btn.ref:hover:not(:disabled)        { background: var(--green-bg); }
+    .modal-file-btn.actual     { border-color: #d35400; color: #d35400; }
+    .modal-file-btn.actual:hover:not(:disabled)     { background: #fdebd0; }
   </style>
 </head>
 <body>
@@ -287,10 +383,13 @@
       </div>
     </div>
 
-    <!-- Single action button -->
+    <!-- Action buttons -->
     <div class="btn-wrap">
       <button class="btn-run" id="btn-run" disabled>
         <span>🔍</span> Convert &amp; Compare
+      </button>
+      <button class="btn-download" id="btn-download" disabled>
+        <span>⬇️</span> Download Compared Files
       </button>
     </div>
 
@@ -313,21 +412,65 @@
   </div>
 </div>
 
-<footer>PDF Document Validation Tool &mdash; Enhanced Edition</footer>
+<!-- Download modal -->
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <button class="modal-close" id="modal-close" aria-label="Close">&times;</button>
+    <h3 id="modal-title">⬇️ Select File to Download</h3>
+    <div class="modal-btns">
+
+      <button class="modal-file-btn validation" id="dl-validation">
+        <span class="mfb-icon">📊</span>
+        <span class="mfb-body">
+          Validation File
+          <small>Comparison report — Match / Missing / Extra status</small>
+        </span>
+        <span class="mfb-tick" id="tick-validation"></span>
+      </button>
+
+      <button class="modal-file-btn ref" id="dl-ref">
+        <span class="mfb-icon">📋</span>
+        <span class="mfb-body">
+          Reference File
+          <small>Reference PDF converted to Excel</small>
+        </span>
+        <span class="mfb-tick" id="tick-ref"></span>
+      </button>
+
+      <button class="modal-file-btn actual" id="dl-actual">
+        <span class="mfb-icon">📝</span>
+        <span class="mfb-body">
+          Actual File
+          <small>Actual PDF converted to Excel</small>
+        </span>
+        <span class="mfb-tick" id="tick-actual"></span>
+      </button>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  PDF Document Validation Tool &mdash; Enhanced Edition
+  <span class="version-badge" id="version-badge">v…</span>
+</footer>
 
 <!-- Toast notification -->
 <div id="toast">
-  <span>✅</span>
+  <span id="toast-icon">✅</span>
   <span id="toast-msg"></span>
 </div>
 
 <script>
   let refFile = null, actualFile = null;
+  let pendingResultId = null;
 
   /* ── Toast ──────────────────────────────────────────────────────────────── */
-  function showToast(msg, duration = 4000) {
+  function showToast(msg, type = 'success', duration = 5000) {
     const toast = document.getElementById('toast');
     document.getElementById('toast-msg').textContent = msg;
+    document.getElementById('toast-icon').textContent = type === 'error' ? '⚠️' : '✅';
+    toast.style.background = type === 'error' ? '#c0392b' : '#1e8449';
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), duration);
   }
@@ -409,6 +552,12 @@
   /* ── Run server health check on page load ─────────────────────────────── */
   checkServer();
 
+  /* ── Fetch and display version in footer ────────────────────────────────── */
+  fetch(API + '/version')
+    .then(r => r.json())
+    .then(d => { document.getElementById('version-badge').textContent = 'v' + d.version; })
+    .catch(() => { document.getElementById('version-badge').textContent = ''; });
+
   /* ── Upload helper ───────────────────────────────────────────────────── */
   async function uploadFile(file) {
     const fd = new FormData();
@@ -426,7 +575,7 @@
     return (await res.json()).id;
   }
 
-  /* ── Download helper ─────────────────────────────────────────────────── */
+  /* ── Download helpers ────────────────────────────────────────────────── */
   function triggerDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a   = Object.assign(document.createElement('a'), { href: url, download: filename });
@@ -435,6 +584,85 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
+
+  /* Opens native Save-As dialog (File System Access API).
+     Falls back to <a download> on browsers that don't support it. */
+  async function saveAs(blob, filename) {
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: filename,
+          types: [{
+            description: 'Excel Workbook',
+            accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] }
+          }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return true;
+      } catch (e) {
+        if (e.name === 'AbortError') return false;
+      }
+    }
+    triggerDownload(blob, filename);
+    return true;
+  }
+
+  /* ── Modal helpers ───────────────────────────────────────────────────── */
+  function openModal() {
+    ['validation', 'ref', 'actual'].forEach(t => {
+      document.getElementById('tick-' + t).textContent = '';
+      document.getElementById('dl-' + t).disabled = false;
+    });
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('modal-backdrop').classList.remove('open');
+    location.reload();
+  }
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal-backdrop').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal-backdrop')) closeModal();
+  });
+
+  /* ── Individual file download from modal ─────────────────────────────── */
+  async function downloadFile(fileType) {
+    if (!pendingResultId) return;
+    const btn    = document.getElementById('dl-' + fileType);
+    const tick   = document.getElementById('tick-' + fileType);
+    btn.disabled = true;
+    tick.textContent = '⏳';
+
+    try {
+      const res = await fetch(`${API}/download/${pendingResultId}/${fileType}`);
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error || 'Download failed');
+      }
+      const blob = await res.blob();
+      const disp = res.headers.get('Content-Disposition') || '';
+      const m    = disp.match(/filename="?([^";\n]+)"?/);
+      const filename = m ? m[1] : (fileType + '_file.xlsx');
+
+      const saved = await saveAs(blob, filename);
+      if (saved) {
+        tick.textContent = '✅';
+        showToast(`Saved: ${filename}`);
+      } else {
+        tick.textContent = '';
+        btn.disabled = false;   // user cancelled — re-enable so they can try again
+      }
+    } catch (err) {
+      tick.textContent = '❌';
+      btn.disabled = false;
+      showToast('Error: ' + err.message);
+    }
+  }
+
+  document.getElementById('dl-validation').addEventListener('click', () => downloadFile('validation'));
+  document.getElementById('dl-ref').addEventListener('click',        () => downloadFile('ref'));
+  document.getElementById('dl-actual').addEventListener('click',     () => downloadFile('actual'));
 
   /* ── Reset drop zones after successful process ───────────────────────── */
   function resetDropZones() {
@@ -492,32 +720,40 @@
 
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        throw new Error(j.error || 'Comparison failed');
+        const err = new Error(j.error || 'Comparison failed');
+        err.passwordProtected = !!j.password_protected;
+        throw err;
       }
 
-      const blob = await res.blob();
-      const disp = res.headers.get('Content-Disposition') || '';
-      const match = disp.match(/filename="?([^";\n]+)"?/);
-      const filename = match ? match[1] : 'Validation_Report.xlsx';
-      triggerDownload(blob, filename);
+      const data = await res.json();
+      pendingResultId = data.result_id;
+      document.getElementById('btn-download').disabled = false;
 
       stepDone('step-compare');
       spinner.style.display = 'none';
       statusBox.className = 'status-box success';
       document.getElementById('steps').innerHTML =
-        `<span>✅ Report ready &mdash; <strong>${filename}</strong> has been downloaded.</span>`;
-      showToast(`Report downloaded: ${filename}`);
+        `<span>✅ Comparison complete &mdash; click <strong>Download Compared Files</strong> to choose which file to save.</span>`;
+      showToast('Comparison done — click Download Compared Files.');
       resetDropZones();
-      setTimeout(() => location.reload(), 3000);
 
     } catch (err) {
       spinner.style.display = 'none';
       statusBox.className = 'status-box error';
       document.getElementById('steps').innerHTML =
         `<span>❌ ${err.message}</span>`;
-      btn.disabled = false;
+      btn.disabled = !(refFile && actualFile);
+      if (err.passwordProtected) {
+        showToast(err.message, 'error', 7000);
+      }
     }
   });
+
+  /* ── Download Compared Files → open options modal ───────────────────── */
+  document.getElementById('btn-download').addEventListener('click', () => {
+    if (pendingResultId) openModal();
+  });
+
 </script>
 </body>
 </html>
